@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مكالمة مع لينا</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#2b1d4e,#7a4a78 60%,#e08f78);color:#fff;font-family:system-ui,sans-serif}
+svg{position:fixed;inset:0;width:100%;height:100%}
+video{position:fixed;left:10px;top:10px;width:96px;border-radius:12px;transform:scaleX(-1);border:2px solid #fff}
+video:not(.on){display:none}
+#status{position:fixed;top:12px;right:12px;font-weight:700;text-shadow:0 1px 4px #000}
+#sub{position:fixed;left:12px;right:12px;bottom:150px;text-align:center;font-size:18px;text-shadow:0 1px 4px #000}
+#bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;justify-content:center}
+button,input{font:700 15px system-ui;border-radius:14px;border:0;padding:12px 14px}
+button{background:#000a;color:#fff;border:2px solid #fff6}
+input{flex:1;min-width:0}
+#log{position:fixed;left:10px;right:10px;bottom:190px;max-height:32%;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+#log p{margin:0;padding:8px 12px;border-radius:14px;background:#000a;max-width:80%;align-self:flex-start}
+#log p.me{background:#2f7f7ae6;align-self:flex-end}
+/* الحركات */
+#girl,#armR,#armL,#head{transition:transform .5s;transform-box:view-box}
+#girl{transform-origin:200px 500px}
+#armR{transform-origin:135px 335px}#armL{transform-origin:265px 335px}
+#head{transform-origin:200px 275px}
+.wave #armR{animation:wave .6s infinite alternate}
+.hands #armR{transform:rotate(155deg)}.hands #armL{transform:rotate(-155deg)}
+.dance #girl{animation:sway .5s infinite alternate}
+.dance #armR{animation:wave .4s infinite alternate}.dance #armL{animation:wave .4s infinite alternate-reverse;--a:-1}
+.jump #girl{animation:jump .5s 5}
+.spin #girl{animation:spin 1s 2}
+.nod #head{animation:nod .4s 6 alternate}
+.shake #head{animation:shake .3s 8 alternate}
+.sit #girl{transform:translateY(120px)}
+.near #girl{transform:scale(1.35)}
+.far #girl{transform:scale(.7)}
+@keyframes wave{from{transform:rotate(calc(var(--a,1)*120deg))}to{transform:rotate(calc(var(--a,1)*160deg))}}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes jump{50%{transform:translateY(-70px)}}
+@keyframes spin{50%{transform:scaleX(-1)}}
+@keyframes nod{to{transform:translateY(14px)}}
+@keyframes shake{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid meet">
+<g id="girl">
+  <path d="M95 190C90 40 310 40 305 190L325 380Q200 420 75 380Z" fill="#3b2233"/>
+  <path d="M135 320Q200 285 265 320L295 640H105Z" fill="#2f7f7a"/>
+  <g id="armR"><path d="M135 335L105 470" stroke="#2f7f7a" stroke-width="34" stroke-linecap="round"/><circle cx="101" cy="490" r="18" fill="#eab892"/></g>
+  <g id="armL"><path d="M265 335L295 470" stroke="#2f7f7a" stroke-width="34" stroke-linecap="round"/><circle cx="299" cy="490" r="18" fill="#eab892"/></g>
+  <g id="head">
+    <rect x="180" y="255" width="40" height="55" rx="15" fill="#d9a580"/>
+    <ellipse cx="200" cy="185" rx="85" ry="100" fill="#f1c29e"/>
+    <path d="M113 185C105 60 250 55 290 175C240 160 215 125 205 100C185 140 150 165 113 185Z" fill="#3b2233"/>
+    <g id="eyes"><ellipse cx="166" cy="190" rx="14" ry="17" fill="#fff"/><ellipse cx="234" cy="190" rx="14" ry="17" fill="#fff"/><circle cx="167" cy="193" r="10" fill="#4a2c20"/><circle cx="233" cy="193" r="10" fill="#4a2c20"/><circle cx="171" cy="188" r="3.5" fill="#fff"/><circle cx="237" cy="188" r="3.5" fill="#fff"/></g>
+    <path d="M148 164Q166 154 184 164M216 164Q234 154 252 164" stroke="#3b2233" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="143" cy="223" r="13" fill="#e98b86" opacity=".45"/><circle cx="257" cy="223" r="13" fill="#e98b86" opacity=".45"/>
+    <path id="mouth" d="M177 238Q200 256 223 238" stroke="#9c3b4a" stroke-width="5" fill="#7a2233" stroke-linecap="round"/>
+  </g>
+</g>
+</svg>
+<video id="cam" autoplay playsinline muted></video>
+<div id="status">لينا</div>
+<div id="sub">اضغط "ابدأ المكالمة"</div>
+<div id="log"></div>
+<div id="bar">
+  <div class="row"><input id="text" placeholder="اكتب لها..."><button id="send">إرسال</button><button id="mic">🎤</button></div>
+  <div class="row"><button id="call">📞 ابدأ المكالمة</button><button id="mode">🔊 ردها: صوت</button><button id="key">🔑 المفتاح</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id), NAME='لينا';
+const store={get(){try{return localStorage.getItem('gkey')||''}catch(e){return ''}},set(v){try{localStorage.setItem('gkey',v)}catch(e){}}};
+let apiKey=store.get(), model='', history=[], inCall=false, speaking=false, busy=false, stream=null, timer;
+
+const actions={wave:/لوح|لوّح|سلم|سلّم|باي/,hands:/ارفعي.*(يد|ايد|إيد)/,dance:/رقص/,jump:/نط|قفز|اقفز/,spin:/لفي|دوري|افتلي/,nod:/هزي راسك.*(ايه|نعم)|وافقي/,shake:/هزي راسك|لا براسك/,sit:/اقعدي|اجلسي/,near:/قربي/,far:/بعدي|ابعدي/,stand:/وقفي|قومي|بس خلص/};
+function act(a){
+  if(!actions[a])return;
+  clearTimeout(timer);const s=$('stage');s.setAttribute('class','');
+  if(a==='stand')return;
+  void s.getBoundingClientRect();s.setAttribute('class',a);
+  if(!['sit','near','far','hands'].includes(a))timer=setTimeout(()=>s.setAttribute('class',''),5000);
+}
+
+// رمش وحركة الشفايف
+setInterval(()=>{$('eyes').style.transform='translateY(175px) scaleY(.1) translateY(-175px)';$('eyes').style.transform='scaleY(.1)';$('eyes').style.transformOrigin='200px 190px';setTimeout(()=>$('eyes').style.transform='',130)},3500);
+setInterval(()=>{const h=speaking?4+Math.random()*24:0;$('mouth').setAttribute('d',speaking?`M180 240Q200 236 220 240Q200 ${244+h} 180 240`:'M177 238Q200 256 223 238')},110);
+
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+if(Rec){
+  rec=new Rec();rec.lang='ar-SA';
+  rec.onresult=e=>ask(e.results[0][0].transcript);
+  rec.onerror=e=>{if(e.error==='not-allowed'){$('sub').textContent='اسمح للمايك من إعدادات المتصفح';hang()}};
+  rec.onend=()=>setTimeout(listen,400);
+}
+function listen(){
+  if(!inCall||speaking||busy||!rec)return;
+  try{rec.start();$('status').textContent=NAME+' تسمعك 🎙️'}catch(e){}
+}
+let textMode=false;
+function bubble(t,me){const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('log').append(p);while($('log').children.length>30)$('log').firstChild.remove();$('log').scrollTop=1e9}
+function say(t){
+  bubble(t);$('sub').textContent='';
+  if(textMode||!window.speechSynthesis){$('status').textContent=NAME;return listen()}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.pitch=1.25;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;
+  speaking=true;$('status').textContent=NAME+' تحكي...';
+  u.onend=u.onerror=()=>{speaking=false;$('status').textContent=NAME;listen()};
+  speechSynthesis.speak(u);
+}
+
+const API='https://generativelanguage.googleapis.com/v1beta/';
+async function pickModel(){
+  const r=await fetch(API+'models?pageSize=200&key='+encodeURIComponent(apiKey)), d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  const list=(d.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/gemini-[\d.]+-flash$/.test(m.name));
+  const ver=m=>parseFloat(m.name.match(/gemini-([\d.]+)/)[1]);
+  list.sort((a,b)=>ver(b)-ver(a));
+  if(!list.length)throw new Error('ما في موديل مناسب لهذا المفتاح');
+  return list[0].name;
+}
+async function ask(text){
+  text=text.trim();if(!text||busy)return;
+  bubble(text,true);$('sub').textContent='';
+  const local=Object.keys(actions).find(a=>actions[a].test(text));
+  if(local)act(local);
+  if(!apiKey)return say(local?'تمام، هيك؟':'حط مفتاح الذكاء الاصطناعي من زر المفتاح حتى أقدر أحكي معك');
+  busy=true;$('status').textContent=NAME+' تفكر...';
+  let reply;
+  try{
+    model=model||await pickModel();
+    const turns=[...history,{role:'user',parts:[{text}]}];
+    const r=await fetch(API+model+':generateContent?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      systemInstruction:{parts:[{text:`أنت ${NAME}، شخصية ذكاء اصطناعي ودودة ومرحة في مكالمة، تحكي عربي عامي بجمل قصيرة وكصديقة صادقة. لا تدّعي أنك إنسانة. رد بصيغة JSON فقط: {"reply":"كلامك","action":"واحدة من ${Object.keys(actions).join(',')} أو none"}. اختر action إذا طلب حركة أو ناسبت الكلام.`}]},
+      contents:turns,generationConfig:{responseMimeType:'application/json'}})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error?.message||r.status);
+    const out=JSON.parse(d.candidates[0].content.parts.map(p=>p.text||'').join(''));
+    reply=out.reply||'';act(out.action);
+    history=[...turns,{role:'model',parts:[{text:JSON.stringify(out)}]}].slice(-20);
+  }catch(e){busy=false;$('status').textContent=NAME;$('sub').textContent='خطأ: '+e.message;return setTimeout(listen,3000)}
+  busy=false;say(reply);
+}
+
+function hang(){
+  inCall=false;speaking=false;rec?.abort();window.speechSynthesis?.cancel();
+  stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').classList.remove('on');
+  $('call').textContent='📞 ابدأ المكالمة';$('status').textContent=NAME;
+}
+$('call').onclick=async()=>{
+  if(inCall)return hang();
+  inCall=true;$('call').textContent='📵 إنهاء';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});$('cam').srcObject=stream;$('cam').classList.add('on')}catch(e){}
+  act('wave');say(rec?'أهلين! كيفك اليوم؟':'أهلين! متصفحك ما بيدعم المايك، اكتبلي');
+};
+$('key').onclick=()=>{const k=prompt('الصق مفتاح Gemini API (بينحفظ على جهازك بس)',apiKey);if(k!==null){apiKey=k.trim();store.set(apiKey);model=''}};
+$('mode').onclick=()=>{textMode=!textMode;$('mode').textContent=textMode?'💬 ردها: رسايل':'🔊 ردها: صوت';
+  if(textMode&&speaking){speechSynthesis.cancel();speaking=false;listen()}};
+$('mic').onclick=()=>{
+  if(!rec)return $('sub').textContent='متصفحك ما بيدعم المايك';
+  if(speaking){speechSynthesis.cancel();speaking=false}
+  try{rec.start();$('status').textContent=NAME+' تسمعك 🎙️'}catch(e){}
+};
+$('send').onclick=()=>{ask($('text').value);$('text').value=''};
+$('text').onkeydown=e=>{if(e.key==='Enter')$('send').onclick()};
+</script>
+</body>
+</html>
